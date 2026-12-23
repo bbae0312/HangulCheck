@@ -13,6 +13,7 @@ from .normalizers.ollama import OllamaNormalizer
 from .normalizers.ollama_fewshot import OllamaFewShotNormalizer
 from .normalizers.nemo import NeMoNormalizer
 from .normalizers.hybrid import HybridNormalizer
+from .normalizers.hybrid_v2 import HybridV2Normalizer
 
 
 MODELS = {
@@ -21,6 +22,7 @@ MODELS = {
     "ollama-fewshot": OllamaFewShotNormalizer,
     "nemo": NeMoNormalizer,
     "hybrid": HybridNormalizer,
+    "hybrid-v2": HybridV2Normalizer,
 }
 
 
@@ -75,7 +77,7 @@ def main(argv=None):
     
     if hasattr(model, "get_stats"):
         metadata["routing"] = model.get_stats()
-        
+
     (args.out / "run.json").write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2),
         encoding="utf-8",
