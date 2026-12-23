@@ -1,0 +1,26 @@
+name: HangulCheck
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Test the evaluator
+        run: python3 -m unittest discover -s tests -v
+      - name: Summarize the teaching demo
+        shell: bash
+        run: |
+          python3 demo.py
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          from hangulcheck.report import console_summary
+          result = json.loads(Path("out/demo/report.json").read_text(encoding="utf-8"))
+          print("### Synthetic examples")
+          print()
+          print(console_summary(result).replace("\n", "  \n"))
+          PY

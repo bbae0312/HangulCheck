@@ -1,0 +1,67 @@
+# HangulCheck
+
+Catch regressions in Korean text normalization even when overall accuracy stays flat.
+
+[한국어로 시작하기](START_HERE_KO.md) includes a short debugging exercise and expected results.
+
+## Try the example
+
+Run from this directory with Python 3.10 or newer. The evaluator and demo use only the standard library. They make no network requests.
+
+```bash
+python3 demo.py
+python3 -m unittest discover -s tests -v
+```
+
+Open `out/demo/report.html` in a browser. The demo writes both prediction files and a machine-readable `report.json` into the same directory. It replaces them on each run.
+
+The suite contains 24 original examples. Two deliberately small sets of rules in `demo.py` read only the category and input. They each score 21/24. A change fixes the readings of June and October but breaks two previously correct times. One counter error persists. These numbers describe a teaching fixture, not a model benchmark.
+
+## Compare your own runs
+
+Create three UTF-8 CSV files using the headers below. Both systems must process the same source sentences. Keep IDs stable and use a new ID when the input changes.
+
+```csv
+id,category,input,expected
+T01,TIME,3시 3분에 만나요.,세 시 삼 분에 만나요.
+D01,CODE,코드 007,코드 공공칠|코드 영영칠
+```
+
+```csv
+id,output
+T01,세 시 삼 분에 만나요.
+D01,코드 공공칠
+```
+
+The second schema applies to both prediction files. CSV row order does not matter. Use `|` only to separate accepted readings. IDs must be unique in each file. Quote fields with commas using standard CSV rules.
+
+```bash
+python3 -m hangulcheck cases.csv baseline.csv candidate.csv --out out/experiment --fail-on-regression
+```
+
+| Baseline | Candidate | Status |
+|---|---|---|
+| Correct | Incorrect | regression |
+| Incorrect | Correct | fixed |
+| Incorrect | Incorrect | persistent |
+| Correct | Correct | passed |
+| Either prediction absent or blank | — | missing |
+
+- Text matching applies NFC, trims whitespace and collapses whitespace runs. It preserves word boundaries, punctuation and digits. Every accepted alternative has equal weight. An unexpected reading still needs human review.
+- Accuracy uses only rows that have both predictions. Coverage appears separately. A report with no comparable rows shows a dash. The HTML filters change the visible rows only. JSON contains global counts, per-category counts and case-level results.
+- Exit code 0 means a completed comparison. With `--fail-on-regression`, any regression returns 1 even if aggregate accuracy improves. Missing predictions produce a report and return 2. Invalid or unreadable files, unknown IDs and duplicate IDs return 2 without a fresh comparison. Use separate output folders for independent runs.
+- Reports contain the original text and both predictions. Keep sensitive data out of public repositories and reports.
+
+## Repository guide
+
+| Path | Purpose |
+|---|---|
+| `hangulcheck/core.py` | Classification and paired metrics |
+| `hangulcheck/files.py` | CSV validation and ID alignment inputs |
+| `hangulcheck/__main__.py` | CLI flags and exit codes |
+| `hangulcheck/report.py`, `hangulcheck/report.html` | Local HTML and JSON reports |
+| `examples/cases.csv`, `demo.py` | Handwritten suite and deliberately limited rules |
+| `tests/` | Unit and integration coverage |
+| `.github/workflows/check.yml` | Tests and a demo summary on push and pull requests |
+
+The example workflow keeps the intentionally imperfect demo separate from the test gate. To gate a real normalization change, first generate comparable outputs from the base and proposed versions and run the CLI with `--fail-on-regression`. The runner currently consumes CSV predictions. It has no model client or persistent job queue.
