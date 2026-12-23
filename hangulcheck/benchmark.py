@@ -12,6 +12,7 @@ from .normalizers.rules import RuleBasedNormalizer
 from .normalizers.ollama import OllamaNormalizer
 from .normalizers.ollama_fewshot import OllamaFewShotNormalizer
 from .normalizers.nemo import NeMoNormalizer
+from .normalizers.hybrid import HybridNormalizer
 
 
 MODELS = {
@@ -19,6 +20,7 @@ MODELS = {
     "ollama": OllamaNormalizer,
     "ollama-fewshot": OllamaFewShotNormalizer,
     "nemo": NeMoNormalizer,
+    "hybrid": HybridNormalizer,
 }
 
 
@@ -70,7 +72,10 @@ def main(argv=None):
         "throughput": len(results) / elapsed if elapsed else 0,
         "predictions": [asdict(r) for r in results],
     }
-
+    
+    if hasattr(model, "get_stats"):
+        metadata["routing"] = model.get_stats()
+        
     (args.out / "run.json").write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2),
         encoding="utf-8",
