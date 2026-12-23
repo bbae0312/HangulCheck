@@ -9,10 +9,14 @@ from time import perf_counter
 from .files import load_cases
 from .runner import run_normalizer
 from .normalizers.rules import RuleBasedNormalizer
+from .normalizers.ollama import OllamaNormalizer
+from .normalizers.ollama_fewshot import OllamaFewShotNormalizer
 
 
 MODELS = {
     "rules-v1": RuleBasedNormalizer,
+    "ollama": OllamaNormalizer,
+    "ollama-fewshot": OllamaFewShotNormalizer,
 }
 
 
