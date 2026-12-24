@@ -16,6 +16,7 @@ TENS = (
 )
 
 UNITS = {
+    "g": "그램",
     "kg": "킬로그램",
     "km": "킬로미터",
     "cm": "센티미터",
@@ -124,7 +125,7 @@ def normalize_months(text: str) -> str:
 
 def normalize_units(text: str) -> str:
     pattern = (
-        r"([0-9])\s*(kg|km|cm|mm|ml|m|%)"
+        r"([0-9])\s*(kg|km|cm|mm|ml|g|m|%)"
         r"(?![a-zA-Z0-9])"
     )
 
@@ -135,9 +136,104 @@ def normalize_units(text: str) -> str:
     )
 
 
+
+def normalize_durations(text: str) -> str:
+    def replace(match):
+        number = int(match.group(1))
+        if not 1 <= number <= 99:
+            return match.group(0)
+        return native_number(number) + " 시간"
+
+    return re.sub(
+        r"(?<![0-9.,+\-])([0-9]+)\s*시간",
+        replace,
+        text,
+    )
+
+
+
+def sino_integer(number: int) -> str:
+    if not 0 <= number < 10**16:
+        raise ValueError("Unsupported integer")
+
+    if number == 0:
+        return "영"
+
+    digits = "영일이삼사오육칠팔구"
+    small_units = ("", "십", "백", "천")
+    large_units = ("", "만", "억", "조")
+
+    def read_group(value):
+        parts = []
+
+        for position in range(3, -1, -1):
+            digit = value // (10**position) % 10
+
+            if digit == 0:
+                continue
+
+            if digit != 1 or position == 0:
+                parts.append(digits[digit])
+
+            parts.append(small_units[position])
+
+        return "".join(parts)
+
+    groups = []
+    index = 0
+
+    while number:
+        number, group = divmod(number, 10000)
+
+        if group:
+            groups.append(
+                read_group(group) + large_units[index]
+            )
+
+        index += 1
+
+    return " ".join(reversed(groups))
+
+
+def normalize_large_money(text: str) -> str:
+    def replace(match):
+        number = int(match.group(1))
+
+        if not 100000000 <= number < 10**16:
+            return match.group(0)
+
+        return sino_integer(number) + " 원"
+
+    return re.sub(
+        r"(?<![0-9.,+\-])([0-9]+)\s*원",
+        replace,
+        text,
+    )
+
+
+def normalize_repetitions(text: str) -> str:
+    def replace(match):
+        number = int(match.group(1))
+
+        if not 1 <= number <= 99:
+            return match.group(0)
+
+        return native_number(number) + " 번"
+
+    return re.sub(
+        r"(?<![0-9.,+\-])([0-9]+)\s*번"
+        r"(?=\s*(?:갈아타|두드리|두드렸|반복|시도|방문|실행|확인|읽|눌렀|누르))",
+        replace,
+        text,
+    )
+
+
 def apply_corrections(text: str) -> str:
     text = normalize_phones(text)
     text = normalize_identifiers(text)
+    text = normalize_large_money(text)
+    text = normalize_repetitions(text)
+    text = normalize_durations(text)
     text = normalize_hours(text)
     text = normalize_months(text)
     text = normalize_counters(text)

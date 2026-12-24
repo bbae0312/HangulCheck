@@ -74,9 +74,12 @@ class CorrectionTests(unittest.TestCase):
         text = "3대 대통령"
         self.assertEqual(apply_corrections(text), text)
 
-    def test_duration_preserved(self):
-        text = "3시간 동안 공부했다"
-        self.assertEqual(apply_corrections(text), text)
+    def test_duration_normalized(self):
+        self.assertEqual(
+            apply_corrections("3시간 동안 공부했다"),
+            "세 시간 동안 공부했다",
+        )
+
 
     def test_error_code_preserved(self):
         text = "오류 코드 404"

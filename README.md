@@ -77,3 +77,73 @@ python3 -m hangulcheck cases.csv baseline.csv candidate.csv --out out/experiment
 | `.github/workflows/check.yml` | Tests and a demo summary on push and pull requests |
 
 The example workflow keeps the intentionally imperfect demo separate from the test gate. To gate a real normalization change, first generate comparable outputs from the base and proposed versions and run the CLI with `--fail-on-regression`. The evaluator consumes CSV predictions; the separate benchmark runner generates them using the selected backend. The project is experimental and has no persistent job queue.
+
+## Hybrid v3: Semantic Validation
+
+Hybrid v3 combines context-aware rules, WFST
+normalization, and an optional LLM fallback.
+
+A numeric semantic validator compares extracted
+values and units between the source and candidate
+output before accepting the normalization.
+
+### Architecture
+
+Input -> Context-aware corrections
+      -> WFST normalization when needed
+      -> Semantic validation
+      -> LLM fallback if necessary
+      -> Original input if all candidates fail
+
+### Benchmark Results
+
+| Dataset | Cases | Exact | Relaxed | Mean latency | P95 latency |
+|---|---:|---:|---:|---:|---:|
+| Development v1 | 94 | 74.47% | 100% | 1.27 ms | 2.69 ms |
+| Additional regression set | 100 | 74.00% | 100% | 1.24 ms | 2.74 ms |
+
+Relaxed matching ignores whitespace differences.
+
+On the additional synthetic dataset, relaxed
+accuracy improved from 92% to 100%.
+
+### Testing
+
+- 124 passing unittest methods.
+- 50 valid numeric-value validation cases.
+- 50 intentionally corrupted numeric-value cases.
+- 50 intentionally corrupted measurement-unit cases.
+- Regression tests for Korean large numbers,
+  counters, durations, and context-dependent readings.
+- Mock-based tests for fallback and provider failures.
+
+### Reproduce
+
+    python -m unittest discover -s tests -v
+
+    python -m hangulcheck.benchmark \
+      benchmarks/ko_tn_v1.csv \
+      --model hybrid-v3 \
+      --out out/hybrid-v3
+
+    python -m hangulcheck.benchmark \
+      benchmarks/ko_tn_holdout_v1.csv \
+      --model hybrid-v3 \
+      --out out/holdout-v3
+
+The benchmark requires a working NeMo/Pynini
+environment. Ollama is required when LLM fallback
+is exercised.
+
+### Limitations
+
+- Both datasets are synthetic and were used during
+  development. Results do not establish real-world
+  generalization.
+- Semantic validation covers selected integer and
+  unit expressions, not complete sentence meaning.
+- Unsupported expressions may be accepted as UNKNOWN.
+- Across the two benchmark runs, 80 candidate
+  validations passed and 104 were UNKNOWN.
+- No LLM fallback was required in the final runs.
+- Latency measurements are local, single-run results.
