@@ -14,6 +14,7 @@ from .normalizers.ollama_fewshot import OllamaFewShotNormalizer
 from .normalizers.nemo import NeMoNormalizer
 from .normalizers.hybrid import HybridNormalizer
 from .normalizers.hybrid_v2 import HybridV2Normalizer
+from .normalizers.hybrid_v3 import HybridV3Normalizer
 
 
 MODELS = {
@@ -23,6 +24,7 @@ MODELS = {
     "nemo": NeMoNormalizer,
     "hybrid": HybridNormalizer,
     "hybrid-v2": HybridV2Normalizer,
+    "hybrid-v3": HybridV3Normalizer,
 }
 
 
