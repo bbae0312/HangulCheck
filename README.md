@@ -109,7 +109,11 @@ accuracy improved from 92% to 100%.
 
 ### Testing
 
-- 124 passing unittest methods.
+- The MONEY reference check covers both CSVs, including comma grouping
+  and Korean scales such as `35,000원`, `85만원` and `1,000만원`. Run it
+  offline with `python -m unittest discover -s tests -p test_grouped_numbers.py`.
+  A value change from `35,000원` to `삼천오백 원` now triggers fallback.
+  Digit coefficients before 조, 억 and 만 are limited to four digits each.
 - 50 valid numeric-value validation cases.
 - 50 intentionally corrupted numeric-value cases.
 - 50 intentionally corrupted measurement-unit cases.
@@ -143,7 +147,7 @@ is exercised.
 - Semantic validation covers selected integer and
   unit expressions, not complete sentence meaning.
 - Unsupported expressions may be accepted as UNKNOWN.
-- Across the two benchmark runs, 80 candidate
+- In the two original runs before grouped-number support, 80 candidate
   validations passed and 104 were UNKNOWN.
 - No LLM fallback was required in the final runs.
 - Latency measurements are local, single-run results.
