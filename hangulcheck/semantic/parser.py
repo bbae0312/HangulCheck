@@ -2,6 +2,8 @@
 
 import re
 
+from .types import SemanticToken
+
 DIGITS = dict(zip("영일이삼사오육칠팔구", range(10)))
 DIGITS["공"] = 0
 
@@ -31,14 +33,21 @@ SINO_PATTERN = re.compile(
 )
 
 
+# Bound both the number of digits and the number of four-digit scale groups.
+# Keep grouping strict so an invalid comma cannot silently change a value.
+ARABIC = r"(?:[0-9]{1,3}(?:,[0-9]{3}){1,5}|[0-9]{1,18})"
+COEFFICIENT = r"(?:[0-9],[0-9]{3}|[0-9]{1,4})"
+SCALED = rf"(?:{COEFFICIENT}[조억만][ \t]*){{1,3}}(?:{COEFFICIENT})?"
+
+
 def _parse_small_integer(text: str) -> int | None:
     text = text.strip()
 
     if not text:
         return None
 
-    if re.fullmatch(r"[0-9]{1,18}", text):
-        return int(text)
+    if re.fullmatch(ARABIC, text):
+        return int(text.replace(",", ""))
 
     if text in DIGITS:
         return DIGITS[text]
@@ -87,6 +96,9 @@ def parse_integer(text: str) -> int | None:
     if not any(unit in text for unit in LARGE_UNITS):
         return _parse_small_integer(text)
 
+    numeric = text[0].isascii() and text[0].isdigit()
+    if numeric and not re.fullmatch(SCALED, text):
+        return None
     text = re.sub(r"\s+", "", text)
 
     total = 0
@@ -107,7 +119,7 @@ def parse_integer(text: str) -> int | None:
         if not group and start != 0:
             return None
 
-        if group and not SINO_PATTERN.fullmatch(group):
+        if group and not numeric and not SINO_PATTERN.fullmatch(group):
             return None
 
         value = _parse_small_integer(group) if group else 1
@@ -122,7 +134,7 @@ def parse_integer(text: str) -> int | None:
     remainder = text[start:]
 
     if remainder:
-        if not SINO_PATTERN.fullmatch(remainder):
+        if not numeric and not SINO_PATTERN.fullmatch(remainder):
             return None
 
         value = _parse_small_integer(remainder)
@@ -134,8 +146,6 @@ def parse_integer(text: str) -> int | None:
 
     return total
 
-
-from .types import SemanticToken
 
 UNIT_ALIASES = {
     "원": "KRW",
@@ -183,7 +193,7 @@ NUMBER_CHARS = "".join(sorted(set(
 
 TOKEN_PATTERN = re.compile(
     rf"(?<![\w.,+\-])"
-    rf"([0-9]+|"
+    rf"({SCALED}|{ARABIC}|"
     rf"(?:[일이삼사오육칠팔구십백천]*[만억조][ \t]*)+"
     rf"[일이삼사오육칠팔구십백천]*|"
     rf"[{NUMBER_CHARS}]+)"
