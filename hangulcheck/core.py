@@ -71,19 +71,34 @@ def summarize(rows):
         metrics[f"{side}_spacing_only"] = spacing_only
         metrics[f"{side}_character_errors"] = total_errors
         metrics[f"{side}_reference_characters"] = total_characters
-        metrics[f"{side}_cer"] = (
-            total_errors / total_characters
-            if total_characters else None
-        )
 
-    return {
+
+    return _with_rates({
         "total": len(rows),
         "paired": paired,
         "baseline_correct": counts["passed"] + counts["regression"],
         "candidate_correct": counts["passed"] + counts["fixed"],
         **counts,
         **metrics,
-    }
+    })
+
+
+def _with_rates(counts):
+    for side in ("baseline", "candidate"):
+        length = counts[f"{side}_reference_characters"]
+        errors = counts[f"{side}_character_errors"]
+        counts[f"{side}_cer"] = errors / length if length else None
+    return counts
+
+
+def _combine(categories):
+    # Categories partition the rows. Only counts are additive, rates are not.
+    counts = {}
+    for summary in categories.values():
+        for key, value in summary.items():
+            if not key.endswith("_cer"):
+                counts[key] = counts.get(key, 0) + value
+    return _with_rates(counts)
 
 
 def evaluate(cases, baseline, candidate):
@@ -119,11 +134,9 @@ def evaluate(cases, baseline, candidate):
         rows.append(row)
         groups.setdefault(case["category"], []).append(row)
 
+    categories = {name: summarize(group) for name, group in groups.items()}
     return {
-        "summary": summarize(rows),
-        "categories": {
-            name: summarize(group)
-            for name, group in groups.items()
-        },
+        "summary": _combine(categories),
+        "categories": categories,
         "rows": rows,
     }

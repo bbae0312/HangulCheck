@@ -21,26 +21,33 @@ def relaxed_match(accepted, output):
 
 
 def edit_distance(source: str, target: str) -> int:
-    """Compute Levenshtein distance."""
-    previous = list(range(len(target) + 1))
+    """Exact Levenshtein distance with two rows on the shorter axis."""
+    if len(source) < len(target):
+        source, target = target, source
 
-    for i, source_char in enumerate(source, start=1):
-        current = [i]
+    # Shared ends require no edits. Keep indices so a long common prefix
+    # does not require copying the input strings.
+    start = 0
+    end, right = len(source), len(target)
+    while start < right and source[start] == target[start]:
+        start += 1
+    while right > start and source[end - 1] == target[right - 1]:
+        end -= 1
+        right -= 1
+    if right == start:
+        return end - start
 
-        for j, target_char in enumerate(target, start=1):
-            insertion = current[j - 1] + 1
-            deletion = previous[j] + 1
-            substitution = (
-                previous[j - 1]
-                + (source_char != target_char)
-            )
-
-            current.append(
-                min(insertion, deletion, substitution)
-            )
-
+    previous = list(range(right - start + 1))
+    for i in range(start, end):
+        current = [i - start + 1]
+        for j in range(start, right):
+            col = j - start
+            current.append(min(
+                current[col] + 1,
+                previous[col + 1] + 1,
+                previous[col] + (source[i] != target[j]),
+            ))
         previous = current
-
     return previous[-1]
 
 
