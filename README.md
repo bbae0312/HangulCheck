@@ -64,6 +64,20 @@ python3 -m hangulcheck cases.csv baseline.csv candidate.csv --out out/experiment
 - Exit code 0 means a completed comparison. With `--fail-on-regression`, any regression returns 1 even if aggregate accuracy improves. Missing predictions produce a report and return 2. Invalid or unreadable files, unknown IDs and duplicate IDs return 2 without a fresh comparison. Use separate output folders for independent runs.
 - Reports contain the original text and both predictions. Keep sensitive data out of public repositories and reports.
 
+## Reproduce the scoring checks
+
+Run `python3 -m unittest discover -s tests -p test_scoring_work.py -v`.
+The evaluator scores each paired output once in its category and adds
+the integer totals for the overall report. Dividing total edits by total
+reference characters keeps long and short categories correctly weighted.
+
+The tests compare raw inputs with rule-based predictions across 194 CSV
+rows, check the number of calls to `character_errors` and compare the
+aggregated result with a separate pass over every row. An independent
+full matrix checks 3,969 short string pairs. The production distance
+function trims common ends and keeps two rows on the shorter axis.
+Worst-case time remains O(mn) with O(min(m, n)) auxiliary space.
+
 ## Repository guide
 
 | Path | Purpose |
